@@ -32,6 +32,8 @@ export type WorldEvents = {
   signalsChanged: void;
 };
 
+/** Pufferbestand je Ware im Bahnhofssilo (Abholung aus der Industrie) */
+export const STATION_BUFFER = 500;
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 export const START_YEAR = 1962;
 export const SIM_STEP = 1 / 30;
@@ -60,8 +62,10 @@ export class World {
   constructor(public seed: number, public mode: GameMode = 'career') {
     this.terrain = new Terrain(seed);
     this.lock = new Interlocking(this.graph);
+    // Spielbeginn im Frühjahr (1. April)
+    this.time = 90 * DAY_SECONDS; this.lastMonth = 3;
     const start = mode === 'sandbox' ? 1e9 : mode === 'realism' ? 2_500_000 : 6_000_000;
-    this.finance = new Finance(start, this.monthKey(0));
+    this.finance = new Finance(start, this.monthKey(3));
     this.finance.unlimited = mode === 'sandbox';
     this.trainSys = new TrainSystem({
       graph: this.graph, lock: this.lock, stations: this.stations, industries: this.industries, finance: this.finance,
@@ -116,7 +120,9 @@ export class World {
       for (const g of Object.keys(ind.type.recipe.outputs)) {
         if (GOODS[g].cls === 'grid') continue;
         st.ensureCapacity(g);
-        const n = ind.output.take(g, Math.min(cap, st.storage.free(g)));
+        // Bahnhofssilo hält nur einen Puffer vor – der Rest bleibt sichtbar auf dem Werksgelände
+        const buffer = Math.max(0, STATION_BUFFER - st.storage.get(g));
+        const n = ind.output.take(g, Math.min(cap, st.storage.free(g), buffer));
         st.storage.put(g, n); ind.month.shipped += n; flow += n;
       }
       for (const g of Object.keys(ind.type.recipe.inputs)) {

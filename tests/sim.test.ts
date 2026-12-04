@@ -60,4 +60,41 @@ check(w2.trains.size === 2 && w2.graph.segments.size === w.graph.segments.size, 
 for (let i = 0; i < 30 * 120; i++) w2.step();
 check(w2.deliveries.length > 0 || [...w2.trains.values()].some((t) => t.odometer > 100), 'Geladenes Spiel läuft weiter');
 
+// ---- Neue Lieferkette per Gleisbau-API: Eisenerzmine → Stahlwerk (inkl. Wenden am Kopfbahnhof)
+{
+  const ore = [...w.industries.values()].find((i) => i.typeId === 'iron_mine')!;
+  const mill = [...w.industries.values()].find((i) => i.typeId === 'steel_mill')!;
+  const dx = mill.pos.x - ore.pos.x, dz = mill.pos.z - ore.pos.z; const ang = Math.atan2(dz, dx);
+  const L = Math.hypot(dx, dz);
+  const ux = dx / L, uz = dz / L;
+  const stA = w.buildStation({ x: ore.pos.x + ux * 150 + uz * 30, y: 0, z: ore.pos.z + uz * 150 - ux * 30 }, ang, 1, 160);
+  const stB = w.buildStation({ x: mill.pos.x - ux * 160 + uz * 30, y: 0, z: mill.pos.z - uz * 160 - ux * 30 }, ang, 1, 160);
+  check(!!stA && !!stB, 'Bahnhöfe an Erzmine und Stahlwerk gebaut');
+  if (stA && stB) {
+    check(stA.industries.includes(ore.id) && stB.industries.includes(mill.id), 'Industrien im Einzugsbereich verknüpft');
+    const segA = w.graph.segments.get(stA.platformSegs[0])!, segB = w.graph.segments.get(stB.platformSegs[0])!;
+    let cur: any = { kind: 'node', node: segA.b };
+    const target = w.graph.nodes.get(segB.a)!;
+    const startP = w.graph.nodes.get(segA.b)!.pos;
+    const n = Math.ceil(Math.hypot(target.pos.x - startP.x, target.pos.z - startP.z) / 250);
+    let ok = true;
+    for (let k = 1; k <= n; k++) {
+      const end: any = k === n ? { kind: 'node', node: target.id } : { kind: 'free', pos: { x: startP.x + (target.pos.x - startP.x) * k / n, y: 0, z: startP.z + (target.pos.z - startP.z) * k / n } };
+      const plan = w.planTrack(cur, end, TRACK_SPECS.standard);
+      if (!plan.valid) { console.log('  Plan ungültig:', plan.reason); ok = false; break; }
+      const r = w.buildTrack(plan, TRACK_SPECS.standard); if (!r) { ok = false; break; }
+      cur = { kind: 'node', node: r.endNode };
+    }
+    check(ok, `Strecke Erzmine → Stahlwerk gebaut (${n} Abschnitte)`);
+    const t = w.buyTrain('diesel_dl2000', Array(5).fill('hopper'), stA.id, [
+      { station: stA.id, unload: false, load: 'full', good: 'iron_ore', wait: 0 }, { station: stB.id, unload: true, load: 'none', wait: 0 }]);
+    check(!!t, 'Erzzug gekauft');
+    for (let i = 0; i < 30 * 600; i++) w.step();
+    const ironDelivered = w.deliveries.filter((d) => d.good === 'iron_ore').reduce((a, d) => a + d.amount, 0);
+    console.log(`  Erz geliefert: ${ironDelivered.toFixed(0)} t, Stahlwerk Erzlager ${mill.input.get('iron_ore').toFixed(0)} t, Stahl produziert ${(mill.output.get('steel') + (mill.month.produced.steel ?? 0)).toFixed(0)} t, Zug: ${t?.state} Fahrten ${t?.stats.trips}`);
+    check(ironDelivered > 100, 'Eisenerz wurde ans Stahlwerk geliefert (mit Wenden)');
+    check((t?.stats.trips ?? 0) >= 3, 'Erzzug pendelt (Richtungswechsel funktioniert)');
+  }
+}
+
 if (failed) { console.log(`\n${failed} Test(s) fehlgeschlagen`); process.exit(1); } else console.log('\nAlle Tests bestanden.');
