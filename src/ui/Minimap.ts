@@ -26,7 +26,7 @@ export class Minimap {
     for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
       const x = (i / 256 - 0.5) * T.size, z = (j / 256 - 0.5) * T.size; const h = T.heightAt(x, z); const s = T.slopeAt(x, z);
       let r: number, g: number, b: number;
-      if (h < 0) { r = 30; g = 70; b = 96; } else if (h > 170) { r = g = b = 225; } else { const k = Math.min(1, h / 140); r = 70 + k * 80; g = 98 + k * 40 - s * 40; b = 52 + k * 50; }
+      if (h < 0) { r = 30; g = 70; b = 96; } else if (h > 170) { r = g = b = 225; } else if (s > 0.5) { r = 120; g = 118; b = 112; } else { const k = Math.min(1, h / 140); r = 74 + k * 60; g = 104 + k * 30; b = 56 + k * 40; }
       const shade = 1 - Math.min(0.4, s * 0.6);
       const p = (j * 256 + i) * 4; img.data[p] = r * shade; img.data[p + 1] = g * shade; img.data[p + 2] = b * shade; img.data[p + 3] = 255;
     }

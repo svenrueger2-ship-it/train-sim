@@ -66,7 +66,7 @@ export class UI {
         <option value="supply">6 · Stadtversorgung</option><option value="energy">7 · Energieversorgung</option><option value="signals">8 · Signalübersicht</option>
       </select>
       <div class="spacer"></div>
-      <div class="seg" id="cammodes"><button data-c="orbit" title="Übersicht">Übersicht</button><button data-c="free" title="Freie First-Person-Kamera (WASD + Maus)">Frei</button></div>
+      <div class="seg" id="cammodes"><button data-c="orbit" title="Übersichtskamera">Übersicht</button><button data-c="free" title="Freie First-Person-Kamera (WASD + rechte Maustaste)">Frei</button></div>
       <button id="bSave">Speichern</button><button id="bLoad">Laden</button><button id="bMenu">Menü</button>
     </div>
     <div id="tools" class="ui pult"></div>
@@ -81,7 +81,8 @@ export class UI {
       ['select', 'Auswahl', 'select'], ['track', 'Gleis', 'track'], ['station', 'Bahnhof', 'station'], ['signal', 'Signal', 'signal'], ['bulldoze', 'Abriss', 'bulldoze'], ['industry', 'Industrie', 'industry'],
       ['|', '', ''], ['buy', 'Zug kaufen', 'train'], ['trains', 'Züge', 'list'], ['stations', 'Bahnhöfe', 'station'], ['industries', 'Betriebe', 'industry'], ['finance', 'Finanzen', 'money'], ['goals', 'Ziele', 'goal'], ['map', 'Karte', 'map'],
     ];
-    this.toolsEl.innerHTML = tools.map(([id, label, ic]) => id === '|' ? '<div class="sep"></div>' : `<button data-t="${id}" title="${label}">${icon(ic)}<span>${label}</span></button>`).join('');
+    const primary = ['select', 'track', 'station', 'signal', 'bulldoze', 'industry', 'buy'];
+    this.toolsEl.innerHTML = tools.map(([id, label, ic]) => id === '|' ? '<div class="sep"></div>' : `<button data-t="${id}" title="${label}" class="${primary.includes(id) ? '' : 'sec'}">${icon(ic)}<span>${label}</span></button>`).join('');
     this.toolsEl.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
       const t = b.dataset.t!;

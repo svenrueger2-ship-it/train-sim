@@ -74,8 +74,8 @@ export class TerrainView {
     // Felder (Flickenteppich in flachem Gelände)
     const fx = Math.floor((x + 3000) / 70), fz = Math.floor((z + 3000) / 48);
     const hsh = Math.abs(Math.sin(fx * 127.1 + fz * 311.7) * 43758.5453) % 1;
-    const fieldZone = n.noise2(x * 0.0018 + 20, z * 0.0018) > 0.05 && slope < 0.09 && h > 2 && h < 45;
-    if (fieldZone && hsh < 0.75) {
+    const fieldZone = n.noise2(x * 0.0018 + 20, z * 0.0018) > 0.22 && slope < 0.09 && h > 2 && h < 45;
+    if (fieldZone && hsh < 0.62) {
       const palette = s === 2 ? [[0.78, 0.66, 0.3], [0.42, 0.52, 0.18], [0.55, 0.42, 0.25], [0.7, 0.6, 0.25]]
         : s === 3 ? [[0.5, 0.38, 0.22], [0.42, 0.33, 0.2], [0.55, 0.45, 0.25], [0.35, 0.4, 0.18]]
         : s === 1 ? [[0.35, 0.5, 0.16], [0.45, 0.36, 0.24], [0.3, 0.46, 0.14], [0.5, 0.55, 0.2]]

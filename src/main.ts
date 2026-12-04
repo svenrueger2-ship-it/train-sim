@@ -125,7 +125,7 @@ requestAnimationFrame(() => {
   const items = menu.querySelector('.items')!;
   const play = document.createElement('button');
   play.innerHTML = 'Spielen<small>Startszenario: Kohle für das Kraftwerk</small>';
-  play.addEventListener('click', () => { delete menu.dataset.intro; hideMenu(); if (game) { game.cam.target.set(-90, 15, 150); game.cam.distance = 520; } });
+  play.addEventListener('click', () => { delete menu.dataset.intro; hideMenu(); if (game) { game.cam.target.set(-380, 15, 160); game.cam.distance = 320; game.cam.pitch = 0.42; game.cam.yaw = 0.55; } });
   items.prepend(play);
   document.getElementById('loading')?.remove();
 });
