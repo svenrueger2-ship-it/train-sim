@@ -1,0 +1,23 @@
+{
+  "name": "railway-tycoon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Railway & Logistics Tycoon – 3D Bahn- und Wirtschaftssimulation",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "5.6",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
