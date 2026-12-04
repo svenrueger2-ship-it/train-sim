@@ -3,6 +3,7 @@
  * Bäume werden beim Bau von Gleisen/Gebäuden entfernt.
  */
 import * as THREE from 'three';
+import { gfx } from '../platform/Platform';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Rng } from '../core/math';
 import { SimplexNoise } from '../core/noise';
@@ -50,7 +51,7 @@ export class Vegetation {
   private generate() {
     const t = this.t, rng = new Rng(t.seed + 99), n = new SimplexNoise(t.seed + 42);
     const half = t.size / 2;
-    for (let z = -half + 20; z < half - 20; z += 8) for (let x = -half + 20; x < half - 20; x += 8) {
+    for (let z = -half + 20; z < half - 20; z += gfx.treeSpacing) for (let x = -half + 20; x < half - 20; x += gfx.treeSpacing) {
       const px = x + rng.range(-3.5, 3.5), pz = z + rng.range(-3.5, 3.5);
       const forest = n.fbm(px * 0.0035, pz * 0.0035, 3) + t.moistureAt(px, pz) * 0.5 - 0.42;
       const h = t.heightAt(px, pz);

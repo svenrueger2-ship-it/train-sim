@@ -24,6 +24,7 @@ export type Selection = { kind: 'train' | 'station' | 'industry' | 'town'; id: n
 export class Game {
   r: SceneRenderer;
   cam: CameraController;
+  private lastMove: { x: number; y: number } | null = null;
   terrainView: TerrainView;
   veg: Vegetation;
   trackView: TrackView;
@@ -159,11 +160,23 @@ export class Game {
 
   private bindInput() {
     const el = this.r.renderer.domElement;
-    el.addEventListener('pointerdown', (e) => { this.down = { x: e.clientX, y: e.clientY, btn: e.button }; });
+    el.addEventListener('pointerdown', (e) => {
+      // Zweiter Finger: laufende "Klick"-Geste verwerfen
+      if (e.pointerType === 'touch' && this.down) { this.down = null; return; }
+      this.down = { x: e.clientX, y: e.clientY, btn: e.button };
+      // Langes Drücken (Touch) = Rechtsklick: Werkzeug abbrechen
+      if (e.pointerType === 'touch') {
+        const d = this.down;
+        setTimeout(() => { if (this.down === d && this.lastMove && Math.hypot(this.lastMove.x - d.x, this.lastMove.y - d.y) < 12) { this.down = null; this.tool.cancel(); this.onHint('Abgebrochen'); } }, 650);
+        this.lastMove = { x: e.clientX, y: e.clientY };
+      }
+    });
+    el.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') this.lastMove = { x: e.clientX, y: e.clientY }; });
     el.addEventListener('pointermove', (e) => { if (!this.down || this.down.btn === 0) this.tool.move(this.groundAt(e.clientX, e.clientY), e); });
     el.addEventListener('pointerup', (e) => {
       const d = this.down; this.down = null; if (!d) return;
-      const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5;
+      if (e.pointerType === 'touch' && this.cam.multiTouch) return;
+      const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y) > (e.pointerType === 'touch' ? 12 : 5);
       if (moved) return;
       if (e.button === 2) { this.tool.cancel(); if (this.tool.id !== 'select') { this.onHint('Abgebrochen'); } return; }
       if (e.button !== 0) return;

@@ -2,6 +2,7 @@
  * Szene, Himmel, Licht, Tag-Nacht-Zyklus, Jahreszeiten, Wetter und Nebel.
  */
 import * as THREE from 'three';
+import { gfx } from '../platform/Platform';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
@@ -29,10 +30,10 @@ export class SceneRenderer {
   snowCover = 0; // 0..1 (Winter)
 
   constructor(container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: gfx.antialias, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
+    this.renderer.setPixelRatio(gfx.pixelRatio);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = gfx.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.55;
@@ -51,7 +52,7 @@ export class SceneRenderer {
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff2dd, 3.2);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.mapSize.set(gfx.shadowMap, gfx.shadowMap);
     const sc = this.sun.shadow.camera as THREE.OrthographicCamera;
     sc.left = -380; sc.right = 380; sc.top = 380; sc.bottom = -380; sc.near = 10; sc.far = 2400;
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.6;

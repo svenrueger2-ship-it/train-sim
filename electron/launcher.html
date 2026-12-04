@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com">
+<title>Railway &amp; Logistics Tycoon – Launcher</title>
+<style>
+  :root { --y: #f5c518; --bg: #0f1318; --panel: #171d24; --line: #2a333d; --txt: #e7ecf1; --dim: #8f9aa6; --good: #5fd38a; --bad: #ff6b5b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  .bar { -webkit-app-region: drag; height: 36px; display: flex; align-items: center; padding: 0 0 0 16px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }
+  .bar .sp { flex: 1; }
+  .bar button { -webkit-app-region: no-drag; width: 46px; height: 36px; border: 0; background: none; color: var(--dim); font-size: 15px; cursor: pointer; }
+  .bar button:hover { background: #222a33; color: var(--txt); } .bar button.x:hover { background: #c4372b; color: #fff; }
+  main { display: grid; grid-template-columns: 1fr 360px; height: calc(100% - 36px); }
+  .hero { position: relative; padding: 46px 48px 36px; display: flex; flex-direction: column; overflow: hidden;
+    background: radial-gradient(ellipse at 20% 0%, #2a3240 0%, transparent 60%), linear-gradient(180deg, #141a21, #0f1318); }
+  .hero svg.bg { position: absolute; inset: auto -40px -10px -40px; width: calc(100% + 80px); opacity: .55; pointer-events: none; }
+  .brand { font-size: 13px; letter-spacing: .3em; color: var(--y); text-transform: uppercase; font-weight: 600; }
+  h1 { margin: 6px 0 4px; font-size: 46px; line-height: 1.02; font-weight: 800; letter-spacing: -.01em; }
+  h1 span { color: var(--y); }
+  .tag { color: var(--dim); max-width: 460px; }
+  .sp { flex: 1; }
+  .status { position: relative; margin-bottom: 14px; min-height: 52px; }
+  .status .l { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-bottom: 6px; }
+  .status .l b { color: var(--txt); font-weight: 600; }
+  .prog { height: 6px; background: #252d36; border-radius: 3px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--y); transition: width .3s; }
+  .prog.ind i { width: 30%; animation: ind 1.2s infinite ease-in-out; }
+  @keyframes ind { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  .actions { position: relative; display: flex; gap: 10px; align-items: center; }
+  .play { min-width: 220px; height: 58px; border: 0; border-radius: 4px; background: var(--y); color: #111; font-size: 20px; font-weight: 800; letter-spacing: .12em; cursor: pointer; text-transform: uppercase; box-shadow: 0 6px 24px #f5c51833; }
+  .play:hover { filter: brightness(1.08); } .play:disabled { opacity: .5; cursor: default; }
+  .btn { height: 40px; padding: 0 16px; border: 1px solid var(--line); background: #1c232b; color: var(--txt); border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .btn:hover { border-color: var(--y); } .btn.hl { border-color: var(--y); color: var(--y); }
+  aside { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  aside h2 { margin: 0; padding: 18px 20px 10px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  .news { flex: 1; overflow: auto; padding: 0 20px 12px; user-select: text; }
+  .rel { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+  .rel .h { display: flex; justify-content: space-between; align-items: baseline; }
+  .rel .v { font-weight: 700; color: var(--y); } .rel .d { font-size: 12px; color: var(--dim); }
+  .rel .b { margin-top: 4px; font-size: 12.5px; color: #c3ccd5; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: hidden; }
+  .set { border-top: 1px solid var(--line); padding: 12px 20px 16px; display: grid; gap: 8px; font-size: 13px; }
+  .set label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  select { background: #0f1318; color: var(--txt); border: 1px solid var(--line); border-radius: 3px; padding: 4px 6px; }
+  input[type=checkbox] { accent-color: var(--y); width: 16px; height: 16px; }
+  .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+  a { color: var(--y); cursor: pointer; text-decoration: none; } a:hover { text-decoration: underline; }
+  .err { color: var(--bad); } .ok { color: var(--good); }
+</style>
+</head>
+<body>
+<div class="bar">Railway &amp; Logistics Tycoon<span class="sp"></span><button id="min" title="Minimieren">—</button><button id="close" class="x" title="Schließen">✕</button></div>
+<main>
+  <section class="hero">
+    <svg class="bg" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice">
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5c518" stop-opacity="0"/><stop offset="1" stop-color="#f5c518" stop-opacity=".9"/></linearGradient></defs>
+      <path d="M0 230 L230 170 L330 120 L420 140 L520 80 L640 120 L800 60 L800 260 L0 260Z" fill="#1b222b"/>
+      <path d="M0 250 L260 200 L380 170 L520 175 L800 120 L800 260 L0 260Z" fill="#141a21"/>
+      <g stroke="url(#g)" stroke-width="3" fill="none"><path d="M330 260 C 380 210, 470 190, 800 168"/><path d="M372 260 C 420 216, 500 198, 800 178"/></g>
+      <g stroke="#f5c51855" stroke-width="2">
+        <line x1="352" y1="236" x2="396" y2="244"/><line x1="392" y1="216" x2="430" y2="224"/><line x1="432" y1="203" x2="466" y2="210"/><line x1="480" y1="194" x2="510" y2="200"/><line x1="530" y1="188" x2="556" y2="193"/><line x1="585" y1="183" x2="608" y2="187"/><line x1="640" y1="178" x2="660" y2="182"/><line x1="700" y1="174" x2="716" y2="177"/>
+      </g>
+    </svg>
+    <div class="brand">Bahn- und Logistiksimulation</div>
+    <h1>Railway &amp; Logistics<br><span>Tycoon</span></h1>
+    <p class="tag">Gleise frei verlegen, Bahnhöfe bauen, Güterzüge mit echter Fahrdynamik betreiben und Städte mit Strom und Waren versorgen.</p>
+    <div class="sp"></div>
+    <div class="status">
+      <div class="l"><span id="st">Prüfe auf Updates …</span><b id="ver"></b></div>
+      <div class="prog ind" id="prog"><i></i></div>
+    </div>
+    <div class="actions">
+      <button class="play" id="play">Spielen</button>
+      <button class="btn" id="upd" style="display:none"></button>
+      <button class="btn" id="check">Nach Updates suchen</button>
+    </div>
+  </section>
+  <aside>
+    <h2>Neuigkeiten</h2>
+    <div class="news" id="news"><p class="foot">Lade Versionshinweise …</p></div>
+    <div class="set">
+      <label>Vollbild <input type="checkbox" id="fs"></label>
+      <label>Grafikqualität <select id="q"><option value="low">Niedrig</option><option value="medium">Mittel</option><option value="high">Hoch</option></select></label>
+      <label>Updates automatisch laden <input type="checkbox" id="au"></label>
+      <div class="foot"><a id="gh">GitHub</a><a id="quit">Beenden</a></div>
+    </div>
+  </aside>
+</main>
+<script>
+const L = window.launcher, REPO = 'svenrueger2-ship-it/train-sim';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+
+$('min').onclick = () => L.minimize();
+$('close').onclick = $('quit').onclick = () => L.quit();
+$('gh').onclick = () => L.open('https://github.com/' + REPO + '/releases');
+$('play').onclick = () => { $('play').disabled = true; $('play').textContent = 'Startet …'; L.play(); };
+$('check').onclick = () => L.check();
+
+function render(u) {
+  const st = $('st'), prog = $('prog'), bar = prog.querySelector('i'), upd = $('upd');
+  prog.classList.remove('ind'); upd.style.display = 'none'; st.className = '';
+  switch (u.state) {
+    case 'checking': st.textContent = 'Prüfe auf Updates …'; prog.classList.add('ind'); break;
+    case 'available': st.textContent = 'Version ' + u.version + ' verfügbar'; bar.style.width = '0'; upd.style.display = ''; upd.textContent = 'Update herunterladen'; upd.className = 'btn hl'; upd.onclick = () => L.download(); break;
+    case 'downloading': st.textContent = 'Lade Version ' + (u.version || '') + ' … ' + Math.round(u.percent || 0) + ' %' + (u.total ? ' (' + mb(u.transferred || 0) + ' / ' + mb(u.total) + ')' : ''); bar.style.width = (u.percent || 0) + '%'; break;
+    case 'ready': st.textContent = 'Version ' + u.version + ' ist bereit zur Installation'; st.className = 'ok'; bar.style.width = '100%'; upd.style.display = ''; upd.textContent = 'Neu starten & installieren'; upd.className = 'btn hl'; upd.onclick = () => L.install(); break;
+    case 'latest': st.textContent = 'Das Spiel ist auf dem neuesten Stand'; st.className = 'ok'; bar.style.width = '100%'; break;
+    case 'error': st.textContent = 'Update-Prüfung fehlgeschlagen: ' + (u.message || ''); st.className = 'err'; bar.style.width = '0'; break;
+    case 'dev': case 'unavailable': st.textContent = u.message || ''; bar.style.width = '0'; break;
+    default: prog.classList.add('ind');
+  }
+}
+L.onUpdate(render);
+L.info().then((i) => { $('ver').textContent = 'Version ' + i.version; render(i.update); });
+L.getSettings().then((s) => {
+  $('fs').checked = s.fullscreen; $('q').value = s.quality; $('au').checked = s.autoUpdate;
+  $('fs').onchange = () => L.setSettings({ fullscreen: $('fs').checked });
+  $('q').onchange = () => L.setSettings({ quality: $('q').value });
+  $('au').onchange = () => L.setSettings({ autoUpdate: $('au').checked });
+});
+
+fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=6', { headers: { Accept: 'application/vnd.github+json' } })
+  .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+  .then((rels) => {
+    $('news').innerHTML = rels.length ? rels.filter((r) => !r.draft).map((r) => '<div class="rel"><div class="h"><span class="v">' + esc(r.name || r.tag_name) + '</span><span class="d">' + new Date(r.published_at || r.created_at).toLocaleDateString('de-DE') + '</span></div><div class="b">' + esc((r.body || '').replace(/\r/g, '').replace(/^#+\s*/gm, '').replace(/\*\*/g, '').trim() || 'Keine Hinweise.') + '</div></div>').join('') : '<p class="foot">Noch keine Versionen veröffentlicht.</p>';
+  })
+  .catch(() => { $('news').innerHTML = '<p class="foot">Versionshinweise nicht erreichbar (offline?).</p>'; });
+</script>
+</body>
+</html>

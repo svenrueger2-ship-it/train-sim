@@ -1,0 +1,9 @@
+{
+  "appId": "com.svenrueger.railwaytycoon",
+  "appName": "Railway Tycoon",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0f1318",
+    "webContentsDebuggingEnabled": false
+  }
+}

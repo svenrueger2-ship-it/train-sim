@@ -1,0 +1,161 @@
+name: Build & Release
+
+# Jeder Push auf main baut Windows-Installer, Android-APK und Web-Version.
+# Gibt es für die Version aus package.json noch kein Release, wird automatisch eines veröffentlicht –
+# die Windows-App (Launcher) und die Android-App finden es dann als Update.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  prepare:
+    name: Tests & Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - id: v
+        name: Version prüfen
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" --json isDraft --jq '.isDraft' 2>/dev/null | grep -q false; then
+            echo "Release v$V existiert bereits – nur Build, keine Veröffentlichung."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release-Entwurf anlegen
+        if: steps.v.outputs.publish == 'true'
+        run: |
+          V=${{ steps.v.outputs.version }}
+          gh release view "v$V" >/dev/null 2>&1 || \
+            gh release create "v$V" --draft --target "$GITHUB_SHA" --title "Version $V" --generate-notes
+
+  windows:
+    name: Windows-Installer
+    needs: prepare
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Dateien prüfen
+        shell: bash
+        run: ls -la release && test -f release/latest.yml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
+      - name: An Release anhängen
+        if: needs.prepare.outputs.publish == 'true'
+        shell: bash
+        run: gh release upload "${{ needs.prepare.outputs.tag }}" release/*.exe release/*.exe.blockmap release/latest.yml --clobber
+
+  android:
+    name: Android-APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap add android
+      - run: bash scripts/android-prepare.sh "${{ needs.prepare.outputs.version }}"
+      - name: APK bauen
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: APK signieren
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; KS="$RUNNER_TEMP/release.jks"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-railwaytycoon}"
+            echo "Signiere mit eigenem Schlüssel (Secrets)."
+          else
+            KS=android-signing/debug-release.keystore; PASS=android; ALIAS=railwaytycoon
+            echo "::warning::Keine Signatur-Secrets gesetzt – signiere mit dem öffentlichen Community-Schlüssel."
+          fi
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          mkdir -p out
+          "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk out/aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out "out/RailwayTycoon-$V.apk" out/aligned.apk
+          "$BT/apksigner" verify --print-certs "out/RailwayTycoon-$V.apk" | head -3
+          rm out/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/*.apk
+      - name: An Release anhängen
+        if: needs.prepare.outputs.publish == 'true'
+        run: gh release upload "${{ needs.prepare.outputs.tag }}" out/*.apk --clobber
+
+  publish:
+    name: Release veröffentlichen
+    needs: [prepare, windows, android]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Entwurf veröffentlichen
+        run: gh release edit "${{ needs.prepare.outputs.tag }}" -R "$GITHUB_REPOSITORY" --draft=false --latest
+
+  web:
+    name: Web-Version (GitHub Pages)
+    needs: prepare
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4

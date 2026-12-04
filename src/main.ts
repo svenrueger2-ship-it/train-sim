@@ -11,6 +11,7 @@ import { GOODS } from './sim/economy/Goods';
 import { INDUSTRY_TYPES } from './sim/economy/IndustryTypes';
 import { LOCOS, WAGONS } from './sim/train/Vehicles';
 import { esc } from './render/Labels';
+import { APP_VERSION, REPO, native, isElectron, isAndroidApp, quality, setQuality, latestRelease, versionNewer, openExternal } from './platform/Platform';
 
 let game: Game | null = null;
 let ui: UI | null = null;
@@ -73,12 +74,16 @@ function showMenu(screen: 'main' | 'new' | 'load' | 'settings' | 'mods' | 'quit'
     const r = game?.r;
     body = `<label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="shadows" ${r?.renderer.shadowMap.enabled !== false ? 'checked' : ''}> Schatten</label>
       <label class="sub" style="display:flex;gap:8px;align-items:center">Auflösung <select id="pr"><option value="1">Normal</option><option value="1.5">Hoch</option><option value="2" ${devicePixelRatio >= 2 ? 'selected' : ''}>Maximal</option><option value="0.75">Leistung</option></select></label>
+      <label class="sub" style="display:flex;gap:8px;align-items:center">Grafikqualität <select id="q"><option value="low" ${quality === 'low' ? 'selected' : ''}>Niedrig</option><option value="medium" ${quality === 'medium' ? 'selected' : ''}>Mittel</option><option value="high" ${quality === 'high' ? 'selected' : ''}>Hoch</option></select> <small>(nach Neustart)</small></label>
       <label class="sub" style="display:flex;gap:8px;align-items:center">Tag-Nacht-Zyklus <select id="dl"><option value="240">4 min</option><option value="480" selected>8 min</option><option value="960">16 min</option><option value="1e9">immer Tag</option></select></label>${back}`;
   }
   if (screen === 'mods') body = `<p class="sub">Erweitere die Kataloge mit JSON. Beispiel: <code>{"goods":{"salt":{"id":"salt","name":"Salz","unit":"t","cls":"bulk","baseRate":30,"perKm":11,"color":"#eeeeee"}},"industries":{"salt_mine":{...}}}</code></p>
     <textarea id="mod">${esc((() => { try { return localStorage.getItem('rlt-mods') ?? ''; } catch { return ''; } })())}</textarea><div style="display:flex;gap:8px"><button data-go="applymod">Anwenden</button><button data-go="clearmod">Entfernen</button></div><p class="sub" id="modres"></p>${back}`;
-  if (screen === 'quit') body = `<p class="sub">Danke fürs Spielen! Dein Fortschritt bleibt im Browser gespeichert, wenn du vorher speicherst.</p><button data-go="save">Jetzt speichern</button>${back}`;
-  menu.innerHTML = `<div class="box"><h1>Railway &amp; Logistics <span>Tycoon</span></h1><p class="tag">Bahn- und Logistiksimulation · Gleise bauen, Lieferketten betreiben, Städte versorgen</p><div class="items">${body}</div></div>`;
+  if (screen === 'quit') body = isElectron
+    ? `<p class="sub">Danke fürs Spielen! Ungespeicherter Fortschritt geht verloren.</p><button data-go="save">Jetzt speichern</button><button data-go="launcher">Zum Launcher</button><button data-go="exit" class="danger">Spiel beenden</button>${back}`
+    : `<p class="sub">Danke fürs Spielen! Dein Fortschritt bleibt gespeichert, wenn du vorher speicherst.</p><button data-go="save">Jetzt speichern</button>${isAndroidApp ? '' : `<p class="sub">Als App: <a href="https://github.com/${REPO}/releases/latest" target="_blank" rel="noopener">Windows &amp; Android herunterladen</a></p>`}${back}`;
+  menu.innerHTML = `<div class="box"><h1>Railway &amp; Logistics <span>Tycoon</span></h1><p class="tag">Bahn- und Logistiksimulation · Gleise bauen, Lieferketten betreiben, Städte versorgen</p><div class="items">${body}</div><p class="sub" style="margin-top:10px;opacity:.6;font-size:12px">Version ${APP_VERSION}${isElectron ? ' · Windows' : isAndroidApp ? ' · Android' : ' · Browser'}</p>${updateBanner}</div>`;
+  menu.querySelector('[data-update]')?.addEventListener('click', () => { if (update?.apk) openExternal(update.apk); else if (update) openExternal(update.url); });
   menu.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
     const g = b.dataset.go!;
     if (g === 'resume') hideMenu();
@@ -86,6 +91,8 @@ function showMenu(screen: 'main' | 'new' | 'load' | 'settings' | 'mods' | 'quit'
     else if (g === 'applymod') { const v = (menu.querySelector('#mod') as HTMLTextAreaElement).value; try { const r = applyMods(v); try { localStorage.setItem('rlt-mods', v); } catch { /* */ } (menu.querySelector('#modres') as HTMLElement).textContent = r; } catch (e) { (menu.querySelector('#modres') as HTMLElement).textContent = 'Fehler: ' + (e as Error).message; } }
     else if (g === 'clearmod') { try { localStorage.removeItem('rlt-mods'); } catch { /* */ } (menu.querySelector('#modres') as HTMLElement).textContent = 'Mods entfernt (wirksam nach Neuladen).'; }
     else if (g === 'save') saveDialog();
+    else if (g === 'launcher') native?.quitToLauncher();
+    else if (g === 'exit') native?.quit();
     else showMenu(g as any);
   }));
   menu.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => { delete menu.dataset.intro; newGame(b.dataset.mode as any, Number((menu.querySelector('#seed') as HTMLInputElement).value) || 1234); }));
@@ -94,9 +101,23 @@ function showMenu(screen: 'main' | 'new' | 'load' | 'settings' | 'mods' | 'quit'
   const sh = menu.querySelector('#shadows') as HTMLInputElement | null;
   sh?.addEventListener('change', () => { if (game) { game.r.renderer.shadowMap.enabled = sh.checked; game.r.scene.traverse((o: any) => { if (o.material) o.material.needsUpdate = true; }); } });
   (menu.querySelector('#pr') as HTMLSelectElement | null)?.addEventListener('change', (e) => { if (game) { game.r.renderer.setPixelRatio(Number((e.target as HTMLSelectElement).value)); game.r.resize(app); } });
+  (menu.querySelector('#q') as HTMLSelectElement | null)?.addEventListener('change', (e) => setQuality((e.target as HTMLSelectElement).value as any));
   (menu.querySelector('#dl') as HTMLSelectElement | null)?.addEventListener('change', (e) => { if (game) { const v = Number((e.target as HTMLSelectElement).value); game.r.dayLength = v; if (v > 1e8) game.r.timeOfDay = 0.45; } });
   // Hintergrund: Kamerafahrt am ersten Zug
   if (game && menu.dataset.intro) { const t = [...game.world.trains.values()][0]; if (t) game.followTrain(t.id, 'cinematic'); }
+}
+
+// ── Update-Prüfung (Android-App; die Windows-App aktualisiert sich über den Launcher) ──
+let update: Awaited<ReturnType<typeof latestRelease>> = null;
+let updateBanner = '';
+if (isAndroidApp) {
+  latestRelease().then((r) => {
+    if (!r || !versionNewer(r.version, APP_VERSION)) return;
+    update = r;
+    updateBanner = `<button data-update style="margin-top:8px;border-color:#f5c518">⬇ Update auf Version ${esc(r.version)} verfügbar<small>Tippen zum Herunterladen und Installieren der neuen APK</small></button>`;
+    if (!menu.classList.contains('hidden')) { menu.querySelector('.box')?.insertAdjacentHTML('beforeend', updateBanner); menu.querySelector('[data-update]')?.addEventListener('click', () => openExternal(r.apk ?? r.url)); }
+    game?.world.message(`Update verfügbar: Version ${r.version} – im Hauptmenü herunterladen.`, 'good');
+  });
 }
 
 function alertMsg(text: string) { game?.world.message(text, 'warn'); const p = menu.querySelector('.tag'); if (p) p.textContent = text; }

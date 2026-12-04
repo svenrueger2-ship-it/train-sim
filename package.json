@@ -9,15 +9,75 @@
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "app": "npm run build && electron .",
+    "app:dev": "electron .",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "android:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@types/three": "^0.170.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "three": "^0.170.0",
     "typescript": "5.6",
     "vite": "^5.4.21",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "productName": "Railway Tycoon",
+  "author": "svenrueger2-ship-it",
+  "homepage": "https://github.com/svenrueger2-ship-it/train-sim",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/svenrueger2-ship-it/train-sim.git"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.svenrueger.railwaytycoon",
+    "productName": "Railway Tycoon",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "RailwayTycoon-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Railway Tycoon",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "svenrueger2-ship-it",
+        "repo": "train-sim",
+        "releaseType": "release"
+      }
+    ]
   }
 }

@@ -15,6 +15,44 @@ npm run build          # Produktions-Build nach dist/
 npm run build:single   # Alles in einer HTML-Datei (dist-single/index.html)
 ```
 
+## Download & Plattformen
+
+| Plattform | Datei | Updates |
+|---|---|---|
+| **Windows** | `RailwayTycoon-Setup-x.y.z.exe` aus den [Releases](https://github.com/svenrueger2-ship-it/train-sim/releases/latest) | Automatisch über den Launcher |
+| **Android** | `RailwayTycoon-x.y.z.apk` aus den [Releases](https://github.com/svenrueger2-ship-it/train-sim/releases/latest) | Hinweis im Hauptmenü, neue APK installiert sich über die alte |
+| **Browser** | GitHub Pages (sofern im Repository aktiviert) bzw. `npm run dev` | immer aktuell |
+
+### Windows-App mit Launcher (`electron/`)
+* Der **Launcher** zeigt Version, Update-Status mit Fortschrittsbalken, die Versionshinweise der letzten
+  Releases und Einstellungen (Vollbild, Grafikqualität, Updates automatisch laden).
+* Beim Start prüft er GitHub Releases (`electron-updater`), lädt neue Versionen im Hintergrund und bietet
+  **„Neu starten & installieren“** an; sonst wird das Update beim Beenden installiert.
+* Das Spiel läuft über ein eigenes `app://`-Protokoll; Speicherstände liegen im Benutzerprofil.
+  F11 schaltet Vollbild um, im Menü *Beenden* geht es zurück zum Launcher.
+* Der Installer ist nicht code-signiert – Windows SmartScreen zeigt beim ersten Start eine Warnung
+  („Weitere Informationen → Trotzdem ausführen“).
+
+### Android-App (Capacitor)
+* Touch-Steuerung: 1 Finger verschieben, 2 Finger zoomen/drehen/neigen, Tippen = Klick,
+  langes Drücken = Abbrechen. Querformat, Vollbild, reduzierte Grafik (in den Einstellungen änderbar).
+* Signatur: siehe [`android-signing/README.md`](android-signing/README.md).
+
+### Neue Version veröffentlichen
+```bash
+npm version patch --no-git-tag-version   # oder minor / major
+git commit -am "Version x.y.z" && git push
+```
+Der Workflow `.github/workflows/release.yml` testet, baut Installer und APK, hängt sie an ein neues Release
+`vX.Y.Z` und veröffentlicht es – die installierten Apps finden das Update danach selbst.
+Pushes ohne Versionsänderung bauen nur (Artefakte im Actions-Lauf).
+
+```bash
+npm run app        # Windows-/Desktop-App lokal starten (Electron)
+npm run dist:win   # Installer lokal bauen (release/)
+npm run android:sync && npx cap open android   # Android Studio
+```
+
 ## Technologie
 
 | Bereich | Wahl | Begründung |
@@ -50,6 +88,8 @@ src/
   tools/           Bauwerkzeuge (Gleis, Bahnhof, Signal, Abriss, Industrie, Auswahl)
   ui/              HUD, Panels, Zugkauf, Minikarte
   save/            Speicherstände (localStorage, Slots, Autosave, JSON-Import)
+  platform/        Plattform-Erkennung, Grafikqualität, Update-Prüfung
+electron/          Windows-App: Launcher, Auto-Updater, Spielfenster
   Game.ts          Verbindet Simulation, Rendering, Werkzeuge und UI; Zeitraffer
   main.ts          Hauptmenü, Spielmodi, Einstellungen, Mods
 tests/sim.test.ts  Integrationstests (Warenfluss, Kollisionen, Gleisbau, Wenden, Speichern/Laden)

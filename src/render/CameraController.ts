@@ -20,9 +20,54 @@ export class CameraController {
   private fpYaw = 0; private fpPitch = 0;
   private smoothTarget = new THREE.Vector3();
   private cinT = 0;
+  private touches = new Map<number, { x: number; y: number }>();
+  private touchRef: { n: number; x: number; y: number; d: number; a: number } | null = null;
+  /** true, solange eine Mehrfinger-Geste läuft (verhindert versehentliche Klicks) */
+  multiTouch = false;
 
   constructor(private cam: THREE.PerspectiveCamera, private dom: HTMLElement, private groundAt: (x: number, z: number) => number) {
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    dom.style.touchAction = 'none';
+    // ── Touch: 1 Finger schwenken (bzw. umsehen), 2 Finger zoomen / drehen / neigen ──
+    dom.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.touches.size >= 2) this.multiTouch = true;
+      this.touchRef = null;
+    });
+    const endTouch = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      this.touches.delete(e.pointerId); this.touchRef = null;
+      if (this.touches.size === 0) setTimeout(() => { if (this.touches.size === 0) this.multiTouch = false; }, 0);
+    };
+    dom.addEventListener('pointerup', endTouch);
+    dom.addEventListener('pointercancel', endTouch);
+    dom.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !this.touches.has(e.pointerId)) return;
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pts = [...this.touches.values()];
+      if (pts.length === 1) {
+        const p = pts[0];
+        if (this.touchRef && this.touchRef.n === 1) {
+          const dx = p.x - this.touchRef.x, dy = p.y - this.touchRef.y;
+          if (this.mode === 'free' || this.mode === 'cab') { this.fpYaw -= dx * 0.005; this.fpPitch = THREE.MathUtils.clamp(this.fpPitch - dy * 0.005, -1.4, 1.4); }
+          else if (!this.multiTouch) this.pan(-dx * this.distance * 0.0022, -dy * this.distance * 0.0022);
+        }
+        this.touchRef = { n: 1, x: p.x, y: p.y, d: 0, a: 0 };
+      } else {
+        const [a, b] = pts;
+        const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+        const r = this.touchRef;
+        if (r && r.n === 2) {
+          if (this.mode !== 'free' && d > 10 && r.d > 10) this.distance = THREE.MathUtils.clamp(this.distance * (r.d / d), 12, 2600);
+          let da = ang - r.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+          this.yaw += da;
+          this.pitch = THREE.MathUtils.clamp(this.pitch + (cy - r.y) * 0.005, 0.08, 1.52);
+          this.pan(-(cx - r.x) * this.distance * 0.0016, 0);
+        }
+        this.touchRef = { n: 2, x: cx, y: cy, d, a: ang };
+      }
+    });
     dom.addEventListener('pointerdown', (e) => { if (e.button === 1 || e.button === 2) { this.drag = { btn: e.button, x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); } });
     dom.addEventListener('pointerup', (e) => { if (this.drag && e.button === this.drag.btn) this.drag = null; });
     dom.addEventListener('pointermove', (e) => {
